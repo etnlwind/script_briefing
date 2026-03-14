@@ -1,0 +1,24 @@
+{
+  "http_timeout_sec": 15,
+  "max_items_per_feed": 10,
+  "max_seen_ids": 2000,
+  "keyword_score": 35,
+  "urgent_threshold": 70,
+  "digest_max_items": 12,
+  "urgent_keywords": [
+    "속보",
+    "긴급",
+    "전쟁",
+    "계엄",
+    "earthquake",
+    "explosion",
+    "raid",
+    "martial law",
+    "trading halt",
+    "suspend",
+    "급락",
+    "폭락",
+    "airstrike",
+    "missile"
+  ]
+}

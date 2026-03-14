@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>com.claw.scriptbriefing.check</string>
+
+    <key>ProgramArguments</key>
+    <array>
+      <string>/bin/bash</string>
+      <string>-lc</string>
+      <string>export TG_BOT_TOKEN="YOUR_TOKEN"; export TG_CHAT_ID="YOUR_CHAT_ID"; /Users/clawra/.openclaw/workspace/tools/script_briefing/run_check.sh</string>
+    </array>
+
+    <key>StartInterval</key>
+    <integer>1200</integer>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>/Users/clawra/.openclaw/workspace/tools/script_briefing/logs/launchd-check.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/clawra/.openclaw/workspace/tools/script_briefing/logs/launchd-check.log</string>
+  </dict>
+</plist>

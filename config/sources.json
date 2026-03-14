@@ -1,0 +1,23 @@
+[
+  {
+    "name": "BBC World",
+    "category": "world",
+    "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+    "base_score": 10,
+    "urgent_keywords": ["war", "explosion", "earthquake"]
+  },
+  {
+    "name": "BBC Business",
+    "category": "markets",
+    "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
+    "base_score": 8,
+    "urgent_keywords": ["trading halt", "bankruptcy", "plunges", "surge"]
+  },
+  {
+    "name": "Yonhap English",
+    "category": "korea",
+    "url": "https://en.yna.co.kr/RSS/news.xml",
+    "base_score": 12,
+    "urgent_keywords": ["north korea", "missile", "martial law", "emergency"]
+  }
+]
