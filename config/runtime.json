@@ -5,6 +5,10 @@
   "keyword_score": 35,
   "urgent_threshold": 70,
   "digest_max_items": 12,
+  "semantic_enabled": true,
+  "semantic_model": "paraphrase-multilingual-MiniLM-L12-v2",
+  "semantic_weight": 40,
+  "semantic_threshold": 0.5,
   "urgent_keywords": [
     "속보",
     "긴급",

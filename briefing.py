@@ -25,10 +25,43 @@ STATE_DIR = BASE_DIR / "state"
 LOG_DIR = BASE_DIR / "logs"
 DEFAULT_SOURCES = CONFIG_DIR / "sources.json"
 DEFAULT_RUNTIME = CONFIG_DIR / "runtime.json"
+DEFAULT_SEMANTIC_REFS = CONFIG_DIR / "semantic_refs.json"
 STATE_FILE = STATE_DIR / "state.json"
 QUEUE_FILE = STATE_DIR / "digest_queue.json"
 RUN_LOG = LOG_DIR / "briefing.log"
 KST = timezone.utc
+
+try:
+    from sentence_transformers import SentenceTransformer, util as st_util
+    SEMANTIC_AVAILABLE = True
+except ImportError:
+    SEMANTIC_AVAILABLE = False
+
+_semantic_model: Any = None
+_reference_embeddings: Any = None
+
+
+def get_semantic_model(model_name: str, refs: list[str]) -> tuple[Any, Any]:
+    global _semantic_model, _reference_embeddings
+    if _semantic_model is None:
+        _semantic_model = SentenceTransformer(model_name)
+        _reference_embeddings = _semantic_model.encode(refs, convert_to_tensor=True)
+    return _semantic_model, _reference_embeddings
+
+
+def compute_semantic_score(text: str, model_name: str, refs: list[str], weight: int, threshold: float) -> int:
+    if not SEMANTIC_AVAILABLE or not refs:
+        return 0
+    try:
+        model, ref_embeddings = get_semantic_model(model_name, refs)
+        embedding = model.encode(text, convert_to_tensor=True)
+        similarities = st_util.cos_sim(embedding, ref_embeddings)[0]
+        max_sim = float(similarities.max())
+        if max_sim >= threshold:
+            return int((max_sim - threshold) / (1.0 - threshold) * weight)
+    except Exception:
+        pass
+    return 0
 
 
 @dataclass
@@ -173,7 +206,7 @@ def contains_keyword(haystack: str, keyword: str) -> bool:
     return token in haystack
 
 
-def score_item(entry: dict[str, Any], runtime: dict[str, Any], source_cfg: dict[str, Any]) -> Item:
+def score_item(entry: dict[str, Any], runtime: dict[str, Any], source_cfg: dict[str, Any], semantic_refs: list[str] | None = None) -> Item:
     title = entry["title"].strip()
     summary = entry.get("summary", "").strip()
     haystack = f"{title}\n{summary}".lower()
@@ -187,6 +220,14 @@ def score_item(entry: dict[str, Any], runtime: dict[str, Any], source_cfg: dict[
         score += 25
     if any(token in haystack for token in ["halt", "suspend", "급락", "폭락", "긴급", "earthquake", "explosion", "전쟁", "martial law", "계엄", "airstrike", "missile"]):
         score += 30
+    if runtime.get("semantic_enabled") and SEMANTIC_AVAILABLE and semantic_refs:
+        score += compute_semantic_score(
+            f"{title}\n{summary}",
+            model_name=runtime.get("semantic_model", "paraphrase-multilingual-MiniLM-L12-v2"),
+            refs=semantic_refs,
+            weight=int(runtime.get("semantic_weight", 40)),
+            threshold=float(runtime.get("semantic_threshold", 0.5)),
+        )
     threshold = int(runtime.get("urgent_threshold", 70))
     raw_guid = entry.get("guid") or entry.get("link") or title
     item_id = hashlib.sha1(raw_guid.encode("utf-8")).hexdigest()
@@ -205,7 +246,7 @@ def score_item(entry: dict[str, Any], runtime: dict[str, Any], source_cfg: dict[
     )
 
 
-def collect(runtime: dict[str, Any], sources: list[dict[str, Any]], state: dict[str, Any]) -> tuple[list[Item], list[str]]:
+def collect(runtime: dict[str, Any], sources: list[dict[str, Any]], state: dict[str, Any], semantic_refs: list[str] | None = None) -> tuple[list[Item], list[str]]:
     seen = set(state.get("seen_ids", []))
     seen_titles: set[str] = set()
     items: list[Item] = []
@@ -217,7 +258,7 @@ def collect(runtime: dict[str, Any], sources: list[dict[str, Any]], state: dict[
             xml_bytes = fetch_url(source["url"], timeout=int(runtime.get("http_timeout_sec", 15)))
             parsed = parse_feed(xml_bytes, source["name"], source.get("category", "general"))
             for entry in parsed[:max_items_per_feed]:
-                scored = score_item(entry, runtime, source)
+                scored = score_item(entry, runtime, source, semantic_refs)
                 norm_title = normalize_title(scored.title)
                 if scored.item_id in seen or norm_title in seen_titles:
                     continue
@@ -305,8 +346,9 @@ def cmd_check(args: argparse.Namespace) -> int:
     runtime = load_json(Path(args.runtime), {})
     sources = load_json(Path(args.sources), [])
     state = load_json(STATE_FILE, {"seen_ids": [], "last_check_at": None, "last_digest_at": None})
+    semantic_refs = load_json(Path(args.semantic_refs), []) if runtime.get("semantic_enabled") else None
 
-    items, errors = collect(runtime, sources, state)
+    items, errors = collect(runtime, sources, state, semantic_refs)
     urgent = [item for item in items if item.urgent]
     non_urgent = [item for item in items if not item.urgent]
 
@@ -387,6 +429,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Script-first periodic briefing collector")
     parser.add_argument("--sources", default=str(DEFAULT_SOURCES))
     parser.add_argument("--runtime", default=str(DEFAULT_RUNTIME))
+    parser.add_argument("--semantic-refs", default=str(DEFAULT_SEMANTIC_REFS))
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     check = sub.add_parser("check", help="fetch feeds, score urgency, send only urgent items")

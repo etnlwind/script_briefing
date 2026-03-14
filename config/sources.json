@@ -19,5 +19,12 @@
     "url": "https://en.yna.co.kr/RSS/news.xml",
     "base_score": 12,
     "urgent_keywords": ["north korea", "missile", "martial law", "emergency"]
+  },
+  {
+    "name": "Hankyung",
+    "category": "korea/markets",
+    "url": "https://www.hankyung.com/feed/all-news",
+    "base_score": 11,
+    "urgent_keywords": ["급락", "폭락", "긴급", "계엄", "파산", "상장폐지", "서킷브레이커"]
   }
 ]
